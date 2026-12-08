@@ -14,13 +14,28 @@ jobs:
 
       - name: Unpack Project ZIP & Apply Kim Hyun Joon Icon
         run: |
-          unzip -o Linas-Electric-Calculator-Android-Project.zip -d build_dir
-          for img in kim_hyun_joon.* kimhyunjoon.* icon.* *.jpg *.jpeg *.png *.webp; do
-            if [ -f "$img" ]; then
-              cp "$img" build_dir/
-            fi
+          sudo apt-get update && sudo apt-get install -y unzip python3-pil
+          ZIP_FILE=$(ls *.zip 2>/dev/null | head -n 1 || true)
+          if [ -n "$ZIP_FILE" ]; then
+            echo "Unpacking $ZIP_FILE..."
+            unzip -o "$ZIP_FILE" -d build_dir
+          elif [ -f "settings.gradle.kts" ]; then
+            mkdir -p build_dir
+            cp -r app gradle* settings.gradle.kts build.gradle.kts apply_custom_icon.py build_dir/
+          else
+            echo "ERROR: Could not find the uploaded project .zip file in the repository!"
+            ls -la
+            exit 1
+          fi
+
+          shopt -s nullglob nocaseglob
+          for img in *.jpg *.jpeg *.png *.webp; do
+            echo "Found uploaded image: $img -> setting as app icon"
+            cp "$img" build_dir/kim_hyun_joon."${img##*.}"
+            break
           done
-          python3 -m pip install --quiet pillow
+          shopt -u nullglob nocaseglob
+
           cd build_dir
           python3 apply_custom_icon.py
 
@@ -29,6 +44,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+
+      - name: Accept Android SDK Licenses
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
 
       - name: Set up Gradle 8.11.1
         uses: gradle/actions/setup-gradle@v4
@@ -39,7 +58,7 @@ jobs:
       - name: Compile Android APK
         run: |
           cd build_dir
-          gradle assembleDebug
+          gradle assembleDebug --no-daemon --stacktrace
           cp app/build/outputs/apk/debug/app-debug.apk ../Linas-Electric-Calculator.apk
 
       - name: Upload Ready-to-Install APK
