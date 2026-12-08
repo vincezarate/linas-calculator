@@ -15,8 +15,8 @@ jobs:
       - name: Generate Pure Android Project & Kim Hyun Joon Icon
         run: |
           sudo apt-get update && sudo apt-get install -y python3-pil
-          python3 - << 'EOF'
-          import os
+          cat << 'PYEOF' > make_project.py
+          import os, textwrap
           from PIL import Image, ImageDraw
 
           os.makedirs("pure_app/app/src/main/java/com/lina/electriccalculator", exist_ok=True)
@@ -25,638 +25,668 @@ jobs:
           def wf(path, text):
               full = os.path.join("pure_app", path)
               os.makedirs(os.path.dirname(full), exist_ok=True)
+              cleaned = textwrap.dedent(text).strip() + "\n"
               with open(full, "w", encoding="utf-8") as f:
-                  f.write(text.lstrip("\n"))
+                  f.write(cleaned)
+
+          sdk_root = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or "/usr/local/lib/android/sdk"
+          wf("local.properties", f"sdk.dir={sdk_root}")
 
           wf("settings.gradle", """
-          pluginManagement {
-              repositories {
-                  google()
-                  mavenCentral()
-                  gradlePluginPortal()
+              pluginManagement {
+                  repositories {
+                      google()
+                      mavenCentral()
+                      gradlePluginPortal()
+                  }
               }
-          }
-          dependencyResolutionManagement {
-              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-              repositories {
-                  google()
-                  mavenCentral()
+              dependencyResolutionManagement {
+                  repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+                  repositories {
+                      google()
+                      mavenCentral()
+                  }
               }
-          }
-          rootProject.name = "LinasElectricCalculator"
-          include ':app'
+              rootProject.name = "LinasElectricCalculator"
+              include ':app'
           """)
 
           wf("build.gradle", """
-          plugins {
-              id 'com.android.application' version '8.2.2' apply false
-          }
+              plugins {
+                  id 'com.android.application' version '8.2.2' apply false
+              }
           """)
 
           wf("gradle.properties", """
-          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+              org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
           """)
 
           wf("app/build.gradle", """
-          plugins {
-              id 'com.android.application'
-          }
-
-          android {
-              namespace 'com.lina.electriccalculator'
-              compileSdk 34
-
-              defaultConfig {
-                  applicationId "com.lina.electriccalculator"
-                  minSdk 24
-                  targetSdk 34
-                  versionCode 3
-                  versionName "1.2.0"
+              plugins {
+                  id 'com.android.application'
               }
 
-              compileOptions {
-                  sourceCompatibility JavaVersion.VERSION_17
-                  targetCompatibility JavaVersion.VERSION_17
-              }
-          }
+              android {
+                  namespace 'com.lina.electriccalculator'
+                  compileSdk 34
 
-          dependencies {
-          }
+                  defaultConfig {
+                      applicationId "com.lina.electriccalculator"
+                      minSdk 24
+                      targetSdk 34
+                      versionCode 4
+                      versionName "1.2.1"
+                  }
+
+                  compileOptions {
+                      sourceCompatibility JavaVersion.VERSION_17
+                      targetCompatibility JavaVersion.VERSION_17
+                  }
+              }
+
+              dependencies {
+              }
           """)
 
           wf("app/src/main/AndroidManifest.xml", """
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-              <application
-                  android:allowBackup="true"
-                  android:icon="@mipmap/ic_launcher"
-                  android:roundIcon="@mipmap/ic_launcher_round"
-                  android:label="@string/app_name"
-                  android:supportsRtl="true"
-                  android:theme="@android:style/Theme.Material.Light.NoActionBar">
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true"
-                      android:windowSoftInputMode="adjustResize">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-              </application>
-          </manifest>
+              <?xml version="1.0" encoding="utf-8"?>
+              <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                  <application
+                      android:allowBackup="true"
+                      android:icon="@mipmap/ic_launcher"
+                      android:roundIcon="@mipmap/ic_launcher_round"
+                      android:label="@string/app_name"
+                      android:supportsRtl="true"
+                      android:theme="@android:style/Theme.Material.Light.NoActionBar">
+                      <activity
+                          android:name=".MainActivity"
+                          android:exported="true"
+                          android:windowSoftInputMode="adjustResize">
+                          <intent-filter>
+                              <action android:name="android.intent.action.MAIN" />
+                              <category android:name="android.intent.category.LAUNCHER" />
+                          </intent-filter>
+                      </activity>
+                  </application>
+              </manifest>
           """)
 
-          wf("app/src/main/res/values/strings.xml", """
-          <resources>
-              <string name="app_name">Lina\'s Electric Calculator</string>
-          </resources>
+          wf("app/src/main/res/values/strings.xml", r"""
+              <resources>
+                  <string name="app_name">Lina\'s Electric Calculator</string>
+              </resources>
           """)
 
           wf("app/src/main/java/com/lina/electriccalculator/MainActivity.java", r'''
-          package com.lina.electriccalculator;
+              package com.lina.electriccalculator;
 
-          import android.app.Activity;
-          import android.app.AlertDialog;
-          import android.content.Context;
-          import android.content.Intent;
-          import android.content.SharedPreferences;
-          import android.graphics.Color;
-          import android.graphics.Typeface;
-          import android.graphics.drawable.GradientDrawable;
-          import android.os.Bundle;
-          import android.text.InputType;
-          import android.util.TypedValue;
-          import android.view.Gravity;
-          import android.view.View;
-          import android.view.ViewGroup;
-          import android.widget.Button;
-          import android.widget.EditText;
-          import android.widget.LinearLayout;
-          import android.widget.ScrollView;
-          import android.widget.Switch;
-          import android.widget.TextView;
+              import android.app.Activity;
+              import android.app.AlertDialog;
+              import android.content.Context;
+              import android.content.Intent;
+              import android.content.SharedPreferences;
+              import android.graphics.Color;
+              import android.graphics.Typeface;
+              import android.graphics.drawable.GradientDrawable;
+              import android.os.Bundle;
+              import android.text.InputType;
+              import android.util.TypedValue;
+              import android.view.Gravity;
+              import android.view.View;
+              import android.view.ViewGroup;
+              import android.widget.Button;
+              import android.widget.EditText;
+              import android.widget.LinearLayout;
+              import android.widget.ScrollView;
+              import android.widget.Switch;
+              import android.widget.TextView;
 
-          import org.json.JSONArray;
-          import org.json.JSONObject;
+              import org.json.JSONArray;
+              import org.json.JSONObject;
 
-          import java.text.SimpleDateFormat;
-          import java.util.Date;
-          import java.util.Locale;
-          import java.util.UUID;
+              import java.text.SimpleDateFormat;
+              import java.util.Date;
+              import java.util.Locale;
+              import java.util.UUID;
 
-          public class MainActivity extends Activity {
+              public class MainActivity extends Activity {
 
-              private SharedPreferences prefs;
-              private EditText etMainPrev, etMainCurr, etBillAmount, etSubPrev, etSubCurr;
-              private Switch swRollover;
-              private LinearLayout calcResultContainer, historyListContainer;
-              private View calculatorPage, historyPage, bottomCalcBar;
-              private Button btnTabCalc, btnTabHistory, btnClearAll;
+                  private SharedPreferences prefs;
+                  private EditText etMainPrev, etMainCurr, etBillAmount, etSubPrev, etSubCurr;
+                  private Switch swRollover;
+                  private LinearLayout calcResultContainer, historyListContainer;
+                  private View calculatorPage, historyPage, bottomCalcBar;
+                  private Button btnTabCalc, btnTabHistory, btnClearAll;
 
-              @Override
-              protected void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-                  prefs = getSharedPreferences("linas_calculator_prefs", Context.MODE_PRIVATE);
+                  @Override
+                  protected void onCreate(Bundle savedInstanceState) {
+                      super.onCreate(savedInstanceState);
+                      prefs = getSharedPreferences("linas_calculator_prefs", Context.MODE_PRIVATE);
 
-                  LinearLayout root = new LinearLayout(this);
-                  root.setOrientation(LinearLayout.VERTICAL);
-                  root.setBackgroundColor(Color.parseColor("#F6F8FC"));
+                      LinearLayout root = new LinearLayout(this);
+                      root.setOrientation(LinearLayout.VERTICAL);
+                      root.setBackgroundColor(Color.parseColor("#F6F8FC"));
 
-                  // Top App Bar
-                  LinearLayout topBar = new LinearLayout(this);
-                  topBar.setOrientation(LinearLayout.HORIZONTAL);
-                  topBar.setBackgroundColor(Color.parseColor("#1E56A0"));
-                  topBar.setGravity(Gravity.CENTER_VERTICAL);
-                  topBar.setPadding(dp(16), dp(16), dp(16), dp(16));
+                      LinearLayout topBar = new LinearLayout(this);
+                      topBar.setOrientation(LinearLayout.HORIZONTAL);
+                      topBar.setBackgroundColor(Color.parseColor("#1E56A0"));
+                      topBar.setGravity(Gravity.CENTER_VERTICAL);
+                      topBar.setPadding(dp(16), dp(16), dp(16), dp(16));
 
-                  TextView tvTitle = new TextView(this);
-                  tvTitle.setText("Lina's Electric Calculator");
-                  tvTitle.setTextColor(Color.WHITE);
-                  tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-                  tvTitle.setTypeface(null, Typeface.BOLD);
-                  LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                  topBar.addView(tvTitle, titleLp);
+                      TextView tvTitle = new TextView(this);
+                      tvTitle.setText("Lina's Electric Calculator");
+                      tvTitle.setTextColor(Color.WHITE);
+                      tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+                      tvTitle.setTypeface(null, Typeface.BOLD);
+                      LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                      topBar.addView(tvTitle, titleLp);
 
-                  btnClearAll = new Button(this);
-                  btnClearAll.setText("Clear All");
-                  btnClearAll.setTextColor(Color.WHITE);
-                  btnClearAll.setBackgroundColor(Color.parseColor("#C62828"));
-                  btnClearAll.setVisibility(View.GONE);
-                  btnClearAll.setOnClickListener(v -> confirmClearHistory());
-                  topBar.addView(btnClearAll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)));
-
-                  root.addView(topBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-                  // Tab Row
-                  LinearLayout tabRow = new LinearLayout(this);
-                  tabRow.setOrientation(LinearLayout.HORIZONTAL);
-                  tabRow.setBackgroundColor(Color.parseColor("#E3ECF8"));
-
-                  btnTabCalc = new Button(this);
-                  btnTabHistory = new Button(this);
-
-                  styleTabButton(btnTabCalc, true);
-                  styleTabButton(btnTabHistory, false);
-
-                  btnTabCalc.setText("Calculator");
-                  updateHistoryTabTitle();
-
-                  btnTabCalc.setOnClickListener(v -> switchTab(0));
-                  btnTabHistory.setOnClickListener(v -> switchTab(1));
-
-                  tabRow.addView(btnTabCalc, new LinearLayout.LayoutParams(0, dp(48), 1f));
-                  tabRow.addView(btnTabHistory, new LinearLayout.LayoutParams(0, dp(48), 1f));
-                  root.addView(tabRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-                  // Middle Content Frame
-                  LinearLayout contentWrapper = new LinearLayout(this);
-                  contentWrapper.setOrientation(LinearLayout.VERTICAL);
-
-                  calculatorPage = buildCalculatorPage();
-                  historyPage = buildHistoryPage();
-                  historyPage.setVisibility(View.GONE);
-
-                  contentWrapper.addView(calculatorPage, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-                  contentWrapper.addView(historyPage, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
-                  root.addView(contentWrapper, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-
-                  // Bottom Calculate Button Bar
-                  LinearLayout bottomBar = new LinearLayout(this);
-                  bottomBar.setOrientation(LinearLayout.VERTICAL);
-                  bottomBar.setBackgroundColor(Color.WHITE);
-                  bottomBar.setPadding(dp(16), dp(12), dp(16), dp(16));
-
-                  Button btnCalculate = new Button(this);
-                  btnCalculate.setText("Calculate");
-                  btnCalculate.setTextColor(Color.WHITE);
-                  btnCalculate.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-                  btnCalculate.setTypeface(null, Typeface.BOLD);
-                  GradientDrawable btnBg = new GradientDrawable();
-                  btnBg.setColor(Color.parseColor("#1E56A0"));
-                  btnBg.setCornerRadius(dp(12));
-                  btnCalculate.setBackground(btnBg);
-                  btnCalculate.setOnClickListener(v -> performCalculation());
-
-                  bottomBar.addView(btnCalculate, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54)));
-                  bottomCalcBar = bottomBar;
-                  root.addView(bottomBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-                  setContentView(root);
-                  renderHistoryList();
-              }
-
-              private View buildCalculatorPage() {
-                  ScrollView sv = new ScrollView(this);
-                  LinearLayout col = new LinearLayout(this);
-                  col.setOrientation(LinearLayout.VERTICAL);
-                  col.setPadding(dp(16), dp(16), dp(16), dp(24));
-
-                  col.addView(sectionHeader("Main Meter & Billing Data"));
-
-                  etMainPrev = addDecimalField(col, "1. Main meter previous kWh reading", prefs.getString("default_main_prev", ""));
-                  etMainCurr = addDecimalField(col, "2. Main meter current kWh reading", "");
-                  etBillAmount = addDecimalField(col, "3. Electric billing amount", "");
-
-                  View divider = new View(this);
-                  divider.setBackgroundColor(Color.parseColor("#D0D7E2"));
-                  LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
-                  divLp.setMargins(0, dp(12), 0, dp(12));
-                  col.addView(divider, divLp);
-
-                  col.addView(sectionHeader("Sub-Meter Data"));
-
-                  etSubPrev = addDecimalField(col, "4. Sub-meter previous kWh reading", prefs.getString("default_sub_prev", ""));
-                  etSubCurr = addDecimalField(col, "5. Sub-meter current kWh reading", "");
-
-                  LinearLayout switchRow = new LinearLayout(this);
-                  switchRow.setOrientation(LinearLayout.HORIZONTAL);
-                  switchRow.setGravity(Gravity.CENTER_VERTICAL);
-                  switchRow.setPadding(0, dp(8), 0, dp(8));
-
-                  TextView swLabel = new TextView(this);
-                  swLabel.setText("Roll current kWh into next month's default previous kWh");
-                  swLabel.setTextColor(Color.parseColor("#334155"));
-                  swLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-                  switchRow.addView(swLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-                  swRollover = new Switch(this);
-                  swRollover.setChecked(prefs.getBoolean("rollover_mode", true));
-                  switchRow.addView(swRollover);
-                  col.addView(switchRow);
-
-                  calcResultContainer = new LinearLayout(this);
-                  calcResultContainer.setOrientation(LinearLayout.VERTICAL);
-                  col.addView(calcResultContainer);
-
-                  sv.addView(col);
-                  return sv;
-              }
-
-              private View buildHistoryPage() {
-                  ScrollView sv = new ScrollView(this);
-                  historyListContainer = new LinearLayout(this);
-                  historyListContainer.setOrientation(LinearLayout.VERTICAL);
-                  historyListContainer.setPadding(dp(16), dp(16), dp(16), dp(24));
-                  sv.addView(historyListContainer);
-                  return sv;
-              }
-
-              private void switchTab(int tab) {
-                  if (tab == 0) {
-                      calculatorPage.setVisibility(View.VISIBLE);
-                      historyPage.setVisibility(View.GONE);
-                      bottomCalcBar.setVisibility(View.VISIBLE);
+                      btnClearAll = new Button(this);
+                      btnClearAll.setText("Clear All");
+                      btnClearAll.setTextColor(Color.WHITE);
+                      btnClearAll.setBackgroundColor(Color.parseColor("#C62828"));
                       btnClearAll.setVisibility(View.GONE);
+                      btnClearAll.setOnClickListener(new View.OnClickListener() {
+                          @Override
+                          public void onClick(View v) {
+                              confirmClearHistory();
+                          }
+                      });
+                      topBar.addView(btnClearAll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)));
+
+                      root.addView(topBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+                      LinearLayout tabRow = new LinearLayout(this);
+                      tabRow.setOrientation(LinearLayout.HORIZONTAL);
+                      tabRow.setBackgroundColor(Color.parseColor("#E3ECF8"));
+
+                      btnTabCalc = new Button(this);
+                      btnTabHistory = new Button(this);
+
                       styleTabButton(btnTabCalc, true);
                       styleTabButton(btnTabHistory, false);
-                  } else {
-                      calculatorPage.setVisibility(View.GONE);
-                      historyPage.setVisibility(View.VISIBLE);
-                      bottomCalcBar.setVisibility(View.GONE);
-                      renderHistoryList();
-                      btnClearAll.setVisibility(getHistoryArray().length() > 0 ? View.VISIBLE : View.GONE);
-                      styleTabButton(btnTabCalc, false);
-                      styleTabButton(btnTabHistory, true);
-                  }
-              }
 
-              private void styleTabButton(Button btn, boolean active) {
-                  btn.setAllCaps(false);
-                  btn.setTypeface(null, active ? Typeface.BOLD : Typeface.NORMAL);
-                  btn.setTextColor(active ? Color.parseColor("#1E56A0") : Color.parseColor("#475569"));
-                  btn.setBackgroundColor(active ? Color.WHITE : Color.parseColor("#E3ECF8"));
-              }
-
-              private TextView sectionHeader(String title) {
-                  TextView tv = new TextView(this);
-                  tv.setText(title);
-                  tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-                  tv.setTypeface(null, Typeface.BOLD);
-                  tv.setTextColor(Color.parseColor("#0F172A"));
-                  tv.setPadding(0, dp(4), 0, dp(6));
-                  return tv;
-              }
-
-              private EditText addDecimalField(LinearLayout parent, String label, String initialValue) {
-                  TextView tv = new TextView(this);
-                  tv.setText(label);
-                  tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-                  tv.setTextColor(Color.parseColor("#334155"));
-                  tv.setPadding(0, dp(6), 0, dp(4));
-                  parent.addView(tv);
-
-                  EditText et = new EditText(this);
-                  et.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-                  et.setText(initialValue);
-                  et.setHint("Enter value");
-                  et.setTextColor(Color.parseColor("#0F172A"));
-                  et.setPadding(dp(12), dp(12), dp(12), dp(12));
-
-                  GradientDrawable box = new GradientDrawable();
-                  box.setColor(Color.WHITE);
-                  box.setCornerRadius(dp(8));
-                  box.setStroke(dp(1), Color.parseColor("#94A3B8"));
-                  et.setBackground(box);
-
-                  parent.addView(et, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                  return et;
-              }
-
-              private void performCalculation() {
-                  calcResultContainer.removeAllViews();
-
-                  Double mPrev = parseDouble(etMainPrev.getText().toString());
-                  Double mCurr = parseDouble(etMainCurr.getText().toString());
-                  Double bill = parseDouble(etBillAmount.getText().toString());
-                  Double sPrev = parseDouble(etSubPrev.getText().toString());
-                  Double sCurr = parseDouble(etSubCurr.getText().toString());
-
-                  if (mPrev == null || mCurr == null || bill == null || sPrev == null || sCurr == null) {
-                      showError("Please enter valid numbers in all 5 fields.");
-                      return;
-                  }
-                  if (mCurr < mPrev) {
-                      showError("Main meter current reading cannot be less than previous reading.");
-                      return;
-                  }
-                  if (sCurr < sPrev) {
-                      showError("Sub-meter current reading cannot be less than previous reading.");
-                      return;
-                  }
-
-                  double totalKwh = mCurr - mPrev;
-                  double subKwh = sCurr - sPrev;
-
-                  if (totalKwh <= 0.0) {
-                      showError("Total main meter consumption must be greater than 0 kWh.");
-                      return;
-                  }
-                  if (bill < 0.0) {
-                      showError("Electric billing amount cannot be negative.");
-                      return;
-                  }
-                  if (subKwh > totalKwh) {
-                      showError("Sub-meter usage (" + fmt(subKwh) + " kWh) cannot exceed total main meter usage (" + fmt(totalKwh) + " kWh).");
-                      return;
-                  }
-
-                  double rate = bill / totalKwh;
-                  double subPay = subKwh * rate;
-                  double mainPay = bill - subPay;
-                  double mainKwh = totalKwh - subKwh;
-
-                  String timestamp = new SimpleDateFormat("MMM d, yyyy • h:mm a", Locale.getDefault()).format(new Date());
-
-                  try {
-                      JSONObject rec = new JSONObject();
-                      rec.put("id", UUID.randomUUID().toString());
-                      rec.put("timestamp", timestamp);
-                      rec.put("mainPrev", mPrev);
-                      rec.put("mainCurr", mCurr);
-                      rec.put("billAmount", bill);
-                      rec.put("subPrev", sPrev);
-                      rec.put("subCurr", sCurr);
-                      rec.put("mainHouseholdPay", mainPay);
-                      rec.put("subHouseholdPay", subPay);
-                      rec.put("mainHouseholdKwh", mainKwh);
-                      rec.put("subHouseholdKwh", subKwh);
-                      rec.put("ratePerKwh", rate);
-
-                      // Save to history (newest first)
-                      JSONArray oldArr = getHistoryArray();
-                      JSONArray newArr = new JSONArray();
-                      newArr.put(rec);
-                      for (int i = 0; i < oldArr.length(); i++) {
-                          newArr.put(oldArr.getJSONObject(i));
-                      }
-                      prefs.edit().putString("history_json", newArr.toString()).apply();
+                      btnTabCalc.setText("Calculator");
                       updateHistoryTabTitle();
 
-                      // Save default previous values for next computation
-                      boolean rollover = swRollover.isChecked();
-                      String nextMainPrev = rollover ? etMainCurr.getText().toString().trim() : etMainPrev.getText().toString().trim();
-                      String nextSubPrev = rollover ? etSubCurr.getText().toString().trim() : etSubPrev.getText().toString().trim();
+                      btnTabCalc.setOnClickListener(new View.OnClickListener() {
+                          @Override
+                          public void onClick(View v) {
+                              switchTab(0);
+                          }
+                      });
+                      btnTabHistory.setOnClickListener(new View.OnClickListener() {
+                          @Override
+                          public void onClick(View v) {
+                              switchTab(1);
+                          }
+                      });
 
-                      prefs.edit()
-                          .putString("default_main_prev", nextMainPrev)
-                          .putString("default_sub_prev", nextSubPrev)
-                          .putBoolean("rollover_mode", rollover)
-                          .apply();
+                      tabRow.addView(btnTabCalc, new LinearLayout.LayoutParams(0, dp(48), 1f));
+                      tabRow.addView(btnTabHistory, new LinearLayout.LayoutParams(0, dp(48), 1f));
+                      root.addView(tabRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-                      calcResultContainer.addView(buildResultCard(rec, false));
-                  } catch (Exception e) {
-                      showError("Error saving calculation: " + e.getMessage());
-                  }
-              }
+                      LinearLayout contentWrapper = new LinearLayout(this);
+                      contentWrapper.setOrientation(LinearLayout.VERTICAL);
 
-              private void showError(String msg) {
-                  TextView tv = new TextView(this);
-                  tv.setText(msg);
-                  tv.setTextColor(Color.parseColor("#991B1B"));
-                  tv.setPadding(dp(14), dp(12), dp(14), dp(12));
-                  GradientDrawable bg = new GradientDrawable();
-                  bg.setColor(Color.parseColor("#FEE2E2"));
-                  bg.setCornerRadius(dp(10));
-                  tv.setBackground(bg);
-                  LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                  lp.setMargins(0, dp(12), 0, 0);
-                  calcResultContainer.addView(tv, lp);
-              }
+                      calculatorPage = buildCalculatorPage();
+                      historyPage = buildHistoryPage();
+                      historyPage.setVisibility(View.GONE);
 
-              private View buildResultCard(JSONObject rec, boolean allowDelete) {
-                  LinearLayout card = new LinearLayout(this);
-                  card.setOrientation(LinearLayout.VERTICAL);
-                  card.setPadding(dp(16), dp(16), dp(16), dp(16));
-                  GradientDrawable bg = new GradientDrawable();
-                  bg.setColor(Color.parseColor("#E8F0FE"));
-                  bg.setCornerRadius(dp(12));
-                  bg.setStroke(dp(1), Color.parseColor("#BFDBFE"));
-                  card.setBackground(bg);
+                      contentWrapper.addView(calculatorPage, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                      contentWrapper.addView(historyPage, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-                  LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                  cardLp.setMargins(0, dp(12), 0, dp(4));
-                  card.setLayoutParams(cardLp);
+                      root.addView(contentWrapper, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-                  String id = rec.optString("id");
-                  String ts = rec.optString("timestamp");
-                  double bill = rec.optDouble("billAmount");
-                  double rate = rec.optDouble("ratePerKwh");
-                  double mPrev = rec.optDouble("mainPrev");
-                  double mCurr = rec.optDouble("mainCurr");
-                  double sPrev = rec.optDouble("subPrev");
-                  double sCurr = rec.optDouble("subCurr");
-                  double mainPay = rec.optDouble("mainHouseholdPay");
-                  double subPay = rec.optDouble("subHouseholdPay");
-                  double mainKwh = rec.optDouble("mainHouseholdKwh");
-                  double subKwh = rec.optDouble("subHouseholdKwh");
+                      LinearLayout bottomBar = new LinearLayout(this);
+                      bottomBar.setOrientation(LinearLayout.VERTICAL);
+                      bottomBar.setBackgroundColor(Color.WHITE);
+                      bottomBar.setPadding(dp(16), dp(12), dp(16), dp(16));
 
-                  LinearLayout headerRow = new LinearLayout(this);
-                  headerRow.setOrientation(LinearLayout.HORIZONTAL);
-                  headerRow.setGravity(Gravity.CENTER_VERTICAL);
+                      Button btnCalculate = new Button(this);
+                      btnCalculate.setText("Calculate");
+                      btnCalculate.setTextColor(Color.WHITE);
+                      btnCalculate.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+                      btnCalculate.setTypeface(null, Typeface.BOLD);
+                      GradientDrawable btnBg = new GradientDrawable();
+                      btnBg.setColor(Color.parseColor("#1E56A0"));
+                      btnBg.setCornerRadius(dp(12));
+                      btnCalculate.setBackground(btnBg);
+                      btnCalculate.setOnClickListener(new View.OnClickListener() {
+                          @Override
+                          public void onClick(View v) {
+                              performCalculation();
+                          }
+                      });
 
-                  TextView tvHead = new TextView(this);
-                  tvHead.setText("Payment Sharing Summary\n" + ts);
-                  tvHead.setTextColor(Color.parseColor("#0F172A"));
-                  tvHead.setTypeface(null, Typeface.BOLD);
-                  headerRow.addView(tvHead, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                      bottomBar.addView(btnCalculate, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54)));
+                      bottomCalcBar = bottomBar;
+                      root.addView(bottomBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-                  if (allowDelete) {
-                      Button btnDel = new Button(this);
-                      btnDel.setText("Delete");
-                      btnDel.setAllCaps(false);
-                      btnDel.setTextColor(Color.parseColor("#B91C1C"));
-                      btnDel.setBackgroundColor(Color.TRANSPARENT);
-                      btnDel.setOnClickListener(v -> deleteRecord(id));
-                      headerRow.addView(btnDel);
-                  }
-                  card.addView(headerRow);
-
-                  addCardText(card, "Total Bill: " + fmt(bill) + " • Rate: " + fmt(rate) + " / kWh", 13, false, "#334155", 6);
-
-                  addCardText(card, "Amount to be paid by Main meter household:", 14, false, "#1E293B", 12);
-                  addCardText(card, fmt(mainPay), 24, true, "#1E56A0", 2);
-                  addCardText(card, "Main meter: " + fmt(mPrev) + " -> " + fmt(mCurr) + " kWh (Household usage: " + fmt(mainKwh) + " kWh)", 12, false, "#475569", 2);
-
-                  addCardText(card, "Amount to be paid by Sub-meter household:", 14, false, "#1E293B", 12);
-                  addCardText(card, fmt(subPay), 24, true, "#1E56A0", 2);
-                  addCardText(card, "Sub-meter: " + fmt(sPrev) + " -> " + fmt(sCurr) + " kWh (Usage: " + fmt(subKwh) + " kWh)", 12, false, "#475569", 2);
-
-                  Button btnShare = new Button(this);
-                  btnShare.setText("Share Breakdown");
-                  btnShare.setAllCaps(false);
-                  btnShare.setTextColor(Color.WHITE);
-                  GradientDrawable sBg = new GradientDrawable();
-                  sBg.setColor(Color.parseColor("#2563EB"));
-                  sBg.setCornerRadius(dp(8));
-                  btnShare.setBackground(sBg);
-                  LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
-                  sLp.setMargins(0, dp(14), 0, 0);
-                  btnShare.setOnClickListener(v -> shareBreakdown(rec));
-                  card.addView(btnShare, sLp);
-
-                  return card;
-              }
-
-              private void addCardText(LinearLayout parent, String text, int sp, boolean bold, String hexColor, int topMarginDp) {
-                  TextView tv = new TextView(this);
-                  tv.setText(text);
-                  tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
-                  if (bold) tv.setTypeface(null, Typeface.BOLD);
-                  tv.setTextColor(Color.parseColor(hexColor));
-                  LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                  lp.setMargins(0, dp(topMarginDp), 0, 0);
-                  parent.addView(tv, lp);
-              }
-
-              private void renderHistoryList() {
-                  historyListContainer.removeAllViews();
-                  JSONArray arr = getHistoryArray();
-                  btnClearAll.setVisibility(historyPage.getVisibility() == View.VISIBLE && arr.length() > 0 ? View.VISIBLE : View.GONE);
-
-                  if (arr.length() == 0) {
-                      TextView empty = new TextView(this);
-                      empty.setText("No saved computations yet. Tap Calculate on the Calculator tab to save your first electric bill breakdown.");
-                      empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-                      empty.setTextColor(Color.parseColor("#475569"));
-                      empty.setPadding(dp(8), dp(32), dp(8), dp(8));
-                      historyListContainer.addView(empty);
-                      return;
+                      setContentView(root);
+                      renderHistoryList();
                   }
 
-                  for (int i = 0; i < arr.length(); i++) {
-                      JSONObject obj = arr.optJSONObject(i);
-                      if (obj != null) {
-                          historyListContainer.addView(buildResultCard(obj, true));
-                      }
-                  }
-              }
+                  private View buildCalculatorPage() {
+                      ScrollView sv = new ScrollView(this);
+                      LinearLayout col = new LinearLayout(this);
+                      col.setOrientation(LinearLayout.VERTICAL);
+                      col.setPadding(dp(16), dp(16), dp(16), dp(24));
 
-              private void deleteRecord(String id) {
-                  JSONArray arr = getHistoryArray();
-                  JSONArray updated = new JSONArray();
-                  for (int i = 0; i < arr.length(); i++) {
-                      JSONObject o = arr.optJSONObject(i);
-                      if (o != null && !id.equals(o.optString("id"))) {
-                          updated.put(o);
-                      }
-                  }
-                  prefs.edit().putString("history_json", updated.toString()).apply();
-                  updateHistoryTabTitle();
-                  renderHistoryList();
-              }
+                      col.addView(sectionHeader("Main Meter & Billing Data"));
 
-              private void confirmClearHistory() {
-                  new AlertDialog.Builder(this)
-                      .setTitle("Clear Computation History?")
-                      .setMessage("This will permanently remove all saved billing records.")
-                      .setPositiveButton("Clear All", (d, w) -> {
-                          prefs.edit().putString("history_json", "[]").apply();
-                          updateHistoryTabTitle();
+                      etMainPrev = addDecimalField(col, "1. Main meter previous kWh reading", prefs.getString("default_main_prev", ""));
+                      etMainCurr = addDecimalField(col, "2. Main meter current kWh reading", "");
+                      etBillAmount = addDecimalField(col, "3. Electric billing amount", "");
+
+                      View divider = new View(this);
+                      divider.setBackgroundColor(Color.parseColor("#D0D7E2"));
+                      LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
+                      divLp.setMargins(0, dp(12), 0, dp(12));
+                      col.addView(divider, divLp);
+
+                      col.addView(sectionHeader("Sub-Meter Data"));
+
+                      etSubPrev = addDecimalField(col, "4. Sub-meter previous kWh reading", prefs.getString("default_sub_prev", ""));
+                      etSubCurr = addDecimalField(col, "5. Sub-meter current kWh reading", "");
+
+                      LinearLayout switchRow = new LinearLayout(this);
+                      switchRow.setOrientation(LinearLayout.HORIZONTAL);
+                      switchRow.setGravity(Gravity.CENTER_VERTICAL);
+                      switchRow.setPadding(0, dp(8), 0, dp(8));
+
+                      TextView swLabel = new TextView(this);
+                      swLabel.setText("Roll current kWh into next month's default previous kWh");
+                      swLabel.setTextColor(Color.parseColor("#334155"));
+                      swLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+                      switchRow.addView(swLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+                      swRollover = new Switch(this);
+                      swRollover.setChecked(prefs.getBoolean("rollover_mode", true));
+                      switchRow.addView(swRollover);
+                      col.addView(switchRow);
+
+                      calcResultContainer = new LinearLayout(this);
+                      calcResultContainer.setOrientation(LinearLayout.VERTICAL);
+                      col.addView(calcResultContainer);
+
+                      sv.addView(col);
+                      return sv;
+                  }
+
+                  private View buildHistoryPage() {
+                      ScrollView sv = new ScrollView(this);
+                      historyListContainer = new LinearLayout(this);
+                      historyListContainer.setOrientation(LinearLayout.VERTICAL);
+                      historyListContainer.setPadding(dp(16), dp(16), dp(16), dp(24));
+                      sv.addView(historyListContainer);
+                      return sv;
+                  }
+
+                  private void switchTab(int tab) {
+                      if (tab == 0) {
+                          calculatorPage.setVisibility(View.VISIBLE);
+                          historyPage.setVisibility(View.GONE);
+                          bottomCalcBar.setVisibility(View.VISIBLE);
+                          btnClearAll.setVisibility(View.GONE);
+                          styleTabButton(btnTabCalc, true);
+                          styleTabButton(btnTabHistory, false);
+                      } else {
+                          calculatorPage.setVisibility(View.GONE);
+                          historyPage.setVisibility(View.VISIBLE);
+                          bottomCalcBar.setVisibility(View.GONE);
                           renderHistoryList();
-                      })
-                      .setNegativeButton("Cancel", null)
-                      .show();
-              }
+                          btnClearAll.setVisibility(getHistoryArray().length() > 0 ? View.VISIBLE : View.GONE);
+                          styleTabButton(btnTabCalc, false);
+                          styleTabButton(btnTabHistory, true);
+                      }
+                  }
 
-              private void shareBreakdown(JSONObject r) {
-                  double mPrev = r.optDouble("mainPrev");
-                  double mCurr = r.optDouble("mainCurr");
-                  double totalKwh = mCurr - mPrev;
-                  String msg = "Lina's Electric Calculator - Bill Breakdown\n"
-                      + "Date: " + r.optString("timestamp") + "\n"
-                      + "--------------------------------\n"
-                      + "Total Electric Bill: " + fmt(r.optDouble("billAmount")) + "\n"
-                      + "Main Meter Reading: " + fmt(mPrev) + " -> " + fmt(mCurr) + " kWh (" + fmt(totalKwh) + " kWh total)\n"
-                      + "Effective Rate: " + fmt(r.optDouble("ratePerKwh")) + " per kWh\n\n"
-                      + "Main Meter Household\n"
-                      + "- Consumption: " + fmt(r.optDouble("mainHouseholdKwh")) + " kWh\n"
-                      + "- Amount to Pay: " + fmt(r.optDouble("mainHouseholdPay")) + "\n\n"
-                      + "Sub-Meter Household\n"
-                      + "- Reading: " + fmt(r.optDouble("subPrev")) + " -> " + fmt(r.optDouble("subCurr")) + " kWh\n"
-                      + "- Consumption: " + fmt(r.optDouble("subHouseholdKwh")) + " kWh\n"
-                      + "- Amount to Pay: " + fmt(r.optDouble("subHouseholdPay")) + "\n";
+                  private void styleTabButton(Button btn, boolean active) {
+                      btn.setAllCaps(false);
+                      btn.setTypeface(null, active ? Typeface.BOLD : Typeface.NORMAL);
+                      btn.setTextColor(active ? Color.parseColor("#1E56A0") : Color.parseColor("#475569"));
+                      btn.setBackgroundColor(active ? Color.WHITE : Color.parseColor("#E3ECF8"));
+                  }
 
-                  Intent send = new Intent(Intent.ACTION_SEND);
-                  send.setType("text/plain");
-                  send.putExtra(Intent.EXTRA_SUBJECT, "Electric Bill Payment Sharing");
-                  send.putExtra(Intent.EXTRA_TEXT, msg);
-                  startActivity(Intent.createChooser(send, "Share Electric Bill Breakdown"));
-              }
+                  private TextView sectionHeader(String title) {
+                      TextView tv = new TextView(this);
+                      tv.setText(title);
+                      tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+                      tv.setTypeface(null, Typeface.BOLD);
+                      tv.setTextColor(Color.parseColor("#0F172A"));
+                      tv.setPadding(0, dp(4), 0, dp(6));
+                      return tv;
+                  }
 
-              private JSONArray getHistoryArray() {
-                  String raw = prefs.getString("history_json", "[]");
-                  try {
-                      return new JSONArray(raw);
-                  } catch (Exception e) {
-                      return new JSONArray();
+                  private EditText addDecimalField(LinearLayout parent, String label, String initialValue) {
+                      TextView tv = new TextView(this);
+                      tv.setText(label);
+                      tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+                      tv.setTextColor(Color.parseColor("#334155"));
+                      tv.setPadding(0, dp(6), 0, dp(4));
+                      parent.addView(tv);
+
+                      EditText et = new EditText(this);
+                      et.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+                      et.setText(initialValue);
+                      et.setHint("Enter value");
+                      et.setTextColor(Color.parseColor("#0F172A"));
+                      et.setPadding(dp(12), dp(12), dp(12), dp(12));
+
+                      GradientDrawable box = new GradientDrawable();
+                      box.setColor(Color.WHITE);
+                      box.setCornerRadius(dp(8));
+                      box.setStroke(dp(1), Color.parseColor("#94A3B8"));
+                      et.setBackground(box);
+
+                      parent.addView(et, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                      return et;
+                  }
+
+                  private void performCalculation() {
+                      calcResultContainer.removeAllViews();
+
+                      Double mPrev = parseDouble(etMainPrev.getText().toString());
+                      Double mCurr = parseDouble(etMainCurr.getText().toString());
+                      Double bill = parseDouble(etBillAmount.getText().toString());
+                      Double sPrev = parseDouble(etSubPrev.getText().toString());
+                      Double sCurr = parseDouble(etSubCurr.getText().toString());
+
+                      if (mPrev == null || mCurr == null || bill == null || sPrev == null || sCurr == null) {
+                          showError("Please enter valid numbers in all 5 fields.");
+                          return;
+                      }
+                      if (mCurr < mPrev) {
+                          showError("Main meter current reading cannot be less than previous reading.");
+                          return;
+                      }
+                      if (sCurr < sPrev) {
+                          showError("Sub-meter current reading cannot be less than previous reading.");
+                          return;
+                      }
+
+                      double totalKwh = mCurr - mPrev;
+                      double subKwh = sCurr - sPrev;
+
+                      if (totalKwh <= 0.0) {
+                          showError("Total main meter consumption must be greater than 0 kWh.");
+                          return;
+                      }
+                      if (bill < 0.0) {
+                          showError("Electric billing amount cannot be negative.");
+                          return;
+                      }
+                      if (subKwh > totalKwh) {
+                          showError("Sub-meter usage (" + fmt(subKwh) + " kWh) cannot exceed total main meter usage (" + fmt(totalKwh) + " kWh).");
+                          return;
+                      }
+
+                      double rate = bill / totalKwh;
+                      double subPay = subKwh * rate;
+                      double mainPay = bill - subPay;
+                      double mainKwh = totalKwh - subKwh;
+
+                      String timestamp = new SimpleDateFormat("MMM d, yyyy • h:mm a", Locale.getDefault()).format(new Date());
+
+                      try {
+                          JSONObject rec = new JSONObject();
+                          rec.put("id", UUID.randomUUID().toString());
+                          rec.put("timestamp", timestamp);
+                          rec.put("mainPrev", mPrev);
+                          rec.put("mainCurr", mCurr);
+                          rec.put("billAmount", bill);
+                          rec.put("subPrev", sPrev);
+                          rec.put("subCurr", sCurr);
+                          rec.put("mainHouseholdPay", mainPay);
+                          rec.put("subHouseholdPay", subPay);
+                          rec.put("mainHouseholdKwh", mainKwh);
+                          rec.put("subHouseholdKwh", subKwh);
+                          rec.put("ratePerKwh", rate);
+
+                          JSONArray oldArr = getHistoryArray();
+                          JSONArray newArr = new JSONArray();
+                          newArr.put(rec);
+                          for (int i = 0; i < oldArr.length(); i++) {
+                              newArr.put(oldArr.getJSONObject(i));
+                          }
+                          prefs.edit().putString("history_json", newArr.toString()).apply();
+                          updateHistoryTabTitle();
+
+                          boolean rollover = swRollover.isChecked();
+                          String nextMainPrev = rollover ? etMainCurr.getText().toString().trim() : etMainPrev.getText().toString().trim();
+                          String nextSubPrev = rollover ? etSubCurr.getText().toString().trim() : etSubPrev.getText().toString().trim();
+
+                          prefs.edit()
+                              .putString("default_main_prev", nextMainPrev)
+                              .putString("default_sub_prev", nextSubPrev)
+                              .putBoolean("rollover_mode", rollover)
+                              .apply();
+
+                          calcResultContainer.addView(buildResultCard(rec, false));
+                      } catch (Exception e) {
+                          showError("Error saving calculation: " + e.getMessage());
+                      }
+                  }
+
+                  private void showError(String msg) {
+                      TextView tv = new TextView(this);
+                      tv.setText(msg);
+                      tv.setTextColor(Color.parseColor("#991B1B"));
+                      tv.setPadding(dp(14), dp(12), dp(14), dp(12));
+                      GradientDrawable bg = new GradientDrawable();
+                      bg.setColor(Color.parseColor("#FEE2E2"));
+                      bg.setCornerRadius(dp(10));
+                      tv.setBackground(bg);
+                      LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                      lp.setMargins(0, dp(12), 0, 0);
+                      calcResultContainer.addView(tv, lp);
+                  }
+
+                  private View buildResultCard(final JSONObject rec, boolean allowDelete) {
+                      LinearLayout card = new LinearLayout(this);
+                      card.setOrientation(LinearLayout.VERTICAL);
+                      card.setPadding(dp(16), dp(16), dp(16), dp(16));
+                      GradientDrawable bg = new GradientDrawable();
+                      bg.setColor(Color.parseColor("#E8F0FE"));
+                      bg.setCornerRadius(dp(12));
+                      bg.setStroke(dp(1), Color.parseColor("#BFDBFE"));
+                      card.setBackground(bg);
+
+                      LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                      cardLp.setMargins(0, dp(12), 0, dp(4));
+                      card.setLayoutParams(cardLp);
+
+                      final String id = rec.optString("id");
+                      String ts = rec.optString("timestamp");
+                      double bill = rec.optDouble("billAmount");
+                      double rate = rec.optDouble("ratePerKwh");
+                      double mPrev = rec.optDouble("mainPrev");
+                      double mCurr = rec.optDouble("mainCurr");
+                      double sPrev = rec.optDouble("subPrev");
+                      double sCurr = rec.optDouble("subCurr");
+                      double mainPay = rec.optDouble("mainHouseholdPay");
+                      double subPay = rec.optDouble("subHouseholdPay");
+                      double mainKwh = rec.optDouble("mainHouseholdKwh");
+                      double subKwh = rec.optDouble("subHouseholdKwh");
+
+                      LinearLayout headerRow = new LinearLayout(this);
+                      headerRow.setOrientation(LinearLayout.HORIZONTAL);
+                      headerRow.setGravity(Gravity.CENTER_VERTICAL);
+
+                      TextView tvHead = new TextView(this);
+                      tvHead.setText("Payment Sharing Summary\n" + ts);
+                      tvHead.setTextColor(Color.parseColor("#0F172A"));
+                      tvHead.setTypeface(null, Typeface.BOLD);
+                      headerRow.addView(tvHead, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+                      if (allowDelete) {
+                          Button btnDel = new Button(this);
+                          btnDel.setText("Delete");
+                          btnDel.setAllCaps(false);
+                          btnDel.setTextColor(Color.parseColor("#B91C1C"));
+                          btnDel.setBackgroundColor(Color.TRANSPARENT);
+                          btnDel.setOnClickListener(new View.OnClickListener() {
+                              @Override
+                              public void onClick(View v) {
+                                  deleteRecord(id);
+                              }
+                          });
+                          headerRow.addView(btnDel);
+                      }
+                      card.addView(headerRow);
+
+                      addCardText(card, "Total Bill: " + fmt(bill) + " • Rate: " + fmt(rate) + " / kWh", 13, false, "#334155", 6);
+
+                      addCardText(card, "Amount to be paid by Main meter household:", 14, false, "#1E293B", 12);
+                      addCardText(card, fmt(mainPay), 24, true, "#1E56A0", 2);
+                      addCardText(card, "Main meter: " + fmt(mPrev) + " -> " + fmt(mCurr) + " kWh (Household usage: " + fmt(mainKwh) + " kWh)", 12, false, "#475569", 2);
+
+                      addCardText(card, "Amount to be paid by Sub-meter household:", 14, false, "#1E293B", 12);
+                      addCardText(card, fmt(subPay), 24, true, "#1E56A0", 2);
+                      addCardText(card, "Sub-meter: " + fmt(sPrev) + " -> " + fmt(sCurr) + " kWh (Usage: " + fmt(subKwh) + " kWh)", 12, false, "#475569", 2);
+
+                      Button btnShare = new Button(this);
+                      btnShare.setText("Share Breakdown");
+                      btnShare.setAllCaps(false);
+                      btnShare.setTextColor(Color.WHITE);
+                      GradientDrawable sBg = new GradientDrawable();
+                      sBg.setColor(Color.parseColor("#2563EB"));
+                      sBg.setCornerRadius(dp(8));
+                      btnShare.setBackground(sBg);
+                      LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
+                      sLp.setMargins(0, dp(14), 0, 0);
+                      btnShare.setOnClickListener(new View.OnClickListener() {
+                          @Override
+                          public void onClick(View v) {
+                              shareBreakdown(rec);
+                          }
+                      });
+                      card.addView(btnShare, sLp);
+
+                      return card;
+                  }
+
+                  private void addCardText(LinearLayout parent, String text, int sp, boolean bold, String hexColor, int topMarginDp) {
+                      TextView tv = new TextView(this);
+                      tv.setText(text);
+                      tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+                      if (bold) tv.setTypeface(null, Typeface.BOLD);
+                      tv.setTextColor(Color.parseColor(hexColor));
+                      LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                      lp.setMargins(0, dp(topMarginDp), 0, 0);
+                      parent.addView(tv, lp);
+                  }
+
+                  private void renderHistoryList() {
+                      historyListContainer.removeAllViews();
+                      JSONArray arr = getHistoryArray();
+                      btnClearAll.setVisibility(historyPage.getVisibility() == View.VISIBLE && arr.length() > 0 ? View.VISIBLE : View.GONE);
+
+                      if (arr.length() == 0) {
+                          TextView empty = new TextView(this);
+                          empty.setText("No saved computations yet. Tap Calculate on the Calculator tab to save your first electric bill breakdown.");
+                          empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+                          empty.setTextColor(Color.parseColor("#475569"));
+                          empty.setPadding(dp(8), dp(32), dp(8), dp(8));
+                          historyListContainer.addView(empty);
+                          return;
+                      }
+
+                      for (int i = 0; i < arr.length(); i++) {
+                          JSONObject obj = arr.optJSONObject(i);
+                          if (obj != null) {
+                              historyListContainer.addView(buildResultCard(obj, true));
+                          }
+                      }
+                  }
+
+                  private void deleteRecord(String id) {
+                      JSONArray arr = getHistoryArray();
+                      JSONArray updated = new JSONArray();
+                      for (int i = 0; i < arr.length(); i++) {
+                          JSONObject o = arr.optJSONObject(i);
+                          if (o != null && !id.equals(o.optString("id"))) {
+                              updated.put(o);
+                          }
+                      }
+                      prefs.edit().putString("history_json", updated.toString()).apply();
+                      updateHistoryTabTitle();
+                      renderHistoryList();
+                  }
+
+                  private void confirmClearHistory() {
+                      new AlertDialog.Builder(this)
+                          .setTitle("Clear Computation History?")
+                          .setMessage("This will permanently remove all saved billing records.")
+                          .setPositiveButton("Clear All", new android.content.DialogInterface.OnClickListener() {
+                              @Override
+                              public void onClick(android.content.DialogInterface d, int w) {
+                                  prefs.edit().putString("history_json", "[]").apply();
+                                  updateHistoryTabTitle();
+                                  renderHistoryList();
+                              }
+                          })
+                          .setNegativeButton("Cancel", null)
+                          .show();
+                  }
+
+                  private void shareBreakdown(JSONObject r) {
+                      double mPrev = r.optDouble("mainPrev");
+                      double mCurr = r.optDouble("mainCurr");
+                      double totalKwh = mCurr - mPrev;
+                      String msg = "Lina's Electric Calculator - Bill Breakdown\n"
+                          + "Date: " + r.optString("timestamp") + "\n"
+                          + "--------------------------------\n"
+                          + "Total Electric Bill: " + fmt(r.optDouble("billAmount")) + "\n"
+                          + "Main Meter Reading: " + fmt(mPrev) + " -> " + fmt(mCurr) + " kWh (" + fmt(totalKwh) + " kWh total)\n"
+                          + "Effective Rate: " + fmt(r.optDouble("ratePerKwh")) + " per kWh\n\n"
+                          + "Main Meter Household\n"
+                          + "- Consumption: " + fmt(r.optDouble("mainHouseholdKwh")) + " kWh\n"
+                          + "- Amount to Pay: " + fmt(r.optDouble("mainHouseholdPay")) + "\n\n"
+                          + "Sub-Meter Household\n"
+                          + "- Reading: " + fmt(r.optDouble("subPrev")) + " -> " + fmt(r.optDouble("subCurr")) + " kWh\n"
+                          + "- Consumption: " + fmt(r.optDouble("subHouseholdKwh")) + " kWh\n"
+                          + "- Amount to Pay: " + fmt(r.optDouble("subHouseholdPay")) + "\n";
+
+                      Intent send = new Intent(Intent.ACTION_SEND);
+                      send.setType("text/plain");
+                      send.putExtra(Intent.EXTRA_SUBJECT, "Electric Bill Payment Sharing");
+                      send.putExtra(Intent.EXTRA_TEXT, msg);
+                      startActivity(Intent.createChooser(send, "Share Electric Bill Breakdown"));
+                  }
+
+                  private JSONArray getHistoryArray() {
+                      String raw = prefs.getString("history_json", "[]");
+                      try {
+                          return new JSONArray(raw);
+                      } catch (Exception e) {
+                          return new JSONArray();
+                      }
+                  }
+
+                  private void updateHistoryTabTitle() {
+                      btnTabHistory.setText("History (" + getHistoryArray().length() + ")");
+                  }
+
+                  private Double parseDouble(String s) {
+                      try {
+                          return Double.parseDouble(s.trim());
+                      } catch (Exception e) {
+                          return null;
+                      }
+                  }
+
+                  private String fmt(double v) {
+                      return String.format(Locale.US, "%,.2f", v);
+                  }
+
+                  private int dp(int value) {
+                      return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, getResources().getDisplayMetrics());
                   }
               }
-
-              private void updateHistoryTabTitle() {
-                  btnTabHistory.setText("History (" + getHistoryArray().length() + ")");
-              }
-
-              private Double parseDouble(String s) {
-                  try {
-                      return Double.parseDouble(s.trim());
-                  } catch (Exception e) {
-                      return null;
-                  }
-              }
-
-              private String fmt(double v) {
-                  return String.format(Locale.US, "%,.2f", v);
-              }
-
-              private int dp(int value) {
-                  return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, getResources().getDisplayMetrics());
-              }
-          }
           ''')
 
-          # Auto-detect any uploaded Kim Hyun Joon image in repo root
           imgs = [p for p in os.listdir(".") if os.path.isfile(p) and p.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))]
           sizes = {"mipmap-mdpi": 48, "mipmap-hdpi": 72, "mipmap-xhdpi": 96, "mipmap-xxhdpi": 144, "mipmap-xxxhdpi": 192}
 
@@ -699,7 +729,9 @@ jobs:
                   d2.ellipse((0, 0, px - 1, px - 1), fill=(30, 86, 160, 255))
                   d2.polygon(bolt, fill=(255, 214, 64, 255))
                   b2.save(os.path.join(out, "ic_launcher_round.png"))
-          EOF
+          PYEOF
+          sed -i 's/^          //' make_project.py
+          python3 make_project.py
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -709,8 +741,9 @@ jobs:
 
       - name: Install Android SDK 34 Platform & Build Tools
         run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
-          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" "build-tools;34.0.0"
+          SDK_CLI="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDK_CLI" --licenses > /dev/null || true
+          "$SDK_CLI" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Set up Gradle 8.5
         uses: gradle/actions/setup-gradle@v4
@@ -721,7 +754,14 @@ jobs:
       - name: Compile Android APK
         working-directory: pure_app
         run: |
-          gradle assembleDebug --no-daemon --stacktrace
+          if ! gradle assembleDebug --no-daemon --stacktrace > build_output.log 2>&1; then
+            cat build_output.log
+            echo "### Gradle Failure Log" >> $GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
+            tail -n 60 build_output.log >> $GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
+            exit 1
+          fi
           cp app/build/outputs/apk/debug/app-debug.apk ../Linas-Electric-Calculator.apk
 
       - name: Upload Ready-to-Install APK
